@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Typing Master - Target Shooting Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --vintage-bg: #2a221b;
+            --vintage-border: #d4af37;
+            --neon-gold: #ffcc00;
+            --neon-red: #ff3333;
+            --neon-green: #33ff33;
+            --neon-blue: #00e5ff;
+            --crt-bg: #0d1117;
+            --panel-bg: #1c1510;
+            --clear-mono: 'JetBrains Mono', 'Courier Prime', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #120e0b;
+            color: #f0e6d2;
+            font-family: 'VT323', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Arcade Frame / CRT Box */
+        #game-container {
+            width: 1040px;
+            height: 720px;
+            background-color: var(--crt-bg);
+            border: 12px solid #3a2e25;
+            border-radius: 20px;
+            box-shadow: 0 0 35px rgba(0,0,0,0.95), inset 0 0 24px rgba(0,0,0,0.85);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #game-container.shake {
+            animation: screen-shake 0.22s ease;
+        }
+
+        @keyframes screen-shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-6px, 3px); }
+            50% { transform: translate(6px, -3px); }
+            75% { transform: translate(-4px, -2px); }
+        }
+
+        /* CRT Scanline Effect */
+        #game-container::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 100;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        /* Top Coin & Streak Bar */
+        .top-coin-bar {
+            position: absolute;
+            top: 14px;
+            right: 20px;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.78);
+            border: 2px solid var(--vintage-border);
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 11px;
+            color: var(--neon-gold);
+            box-shadow: 0 0 12px rgba(255, 204, 0, 0.25);
+        }
+
+        .streak-pill {
+            color: var(--neon-green);
+            font-size: 10px;
+        }
+
+        /* Screen States */
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            background: radial-gradient(circle, #2c2219 0%, #100b08 100%);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Buttons & UI Elements */
+        .arcade-btn {
+            background: linear-gradient(180deg, #e65c00 0%, #993d00 100%);
+            border: 3px solid var(--vintage-border);
+            color: #fff;
+            padding: 10px 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 8px;
+            text-shadow: 2px 2px #000;
+            box-shadow: 0 5px 0 #4d1f00, 0 10px 15px rgba(0,0,0,0.5);
+            transition: all 0.1s ease;
+            margin: 6px;
+        }
+
+        .arcade-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #ff701a 0%, #b34700 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #4d1f00, 0 12px 18px rgba(0,0,0,0.6);
+        }
+
+        .arcade-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #4d1f00, 0 5px 10px rgba(0,0,0,0.5);
+        }
+
+        .arcade-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            filter: grayscale(40%);
+        }
+
+        .gold-btn {
+            background: linear-gradient(180deg, #d4a017 0%, #7a5800 100%);
+            color: #fff;
+        }
+
+        .gold-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #f0be28 0%, #996e00 100%);
+        }
+
+        /* MAIN MENU SCREEN */
+        .title-banner {
+            text-align: center;
+            border: 4px double var(--vintage-border);
+            padding: 12px 28px;
+            background: rgba(0,0,0,0.65);
+            border-radius: 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+        }
+
+        .title-banner h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 23px;
+            color: var(--neon-gold);
+            text-shadow: 3px 3px var(--neon-red);
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .title-banner h2 {
+            font-size: 19px;
+            color: var(--neon-blue);
+            letter-spacing: 4px;
+        }
+
+        .main-layout {
+            display: flex;
+            width: 90%;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .left-preview {
+            width: 47%;
+            height: 270px;
+            border: 3px solid var(--vintage-border);
+            background: #000;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(255, 204, 0, 0.2);
+        }
+
+        .right-settings {
+            width: 49%;
+            height: 270px;
+            border: 3px solid var(--vintage-border);
+            background: var(--panel-bg);
+            border-radius: 10px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 22px;
+            color: #fff;
+            border-bottom: 1px dashed #443322;
+            padding-bottom: 7px;
+        }
+
+        .setting-row select, .setting-row input[type="checkbox"] {
+            transform: scale(1.25);
+            cursor: pointer;
+        }
+
+        .setting-row select {
+            background: #000;
+            color: var(--neon-gold);
+            border: 1px solid var(--vintage-border);
+            font-family: 'VT323', monospace;
+            font-size: 20px;
+            padding: 2px 8px;
+        }
+
+        .main-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            margin-top: 18px;
+            gap: 8px;
+        }
+
+        /* DAILY REWARD MODAL */
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 6px 0;
+        }
+
+        .daily-day-card {
+            background: rgba(0, 0, 0, 0.55);
+            border: 2px solid #554433;
+            border-radius: 8px;
+            padding: 8px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 16px;
+        }
+
+        .daily-day-card.special {
+            border-color: var(--neon-gold);
+            background: rgba(255, 204, 0, 0.12);
+        }
+
+        .daily-day-card.today {
+            box-shadow: 0 0 12px var(--neon-blue);
+            border-color: var(--neon-blue);
+        }
+
+        .daily-day-card.claimed {
+            opacity: 0.55;
+            border-color: var(--neon-green);
+        }
+
+        .daily-day-label {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 9px;
+            color: var(--neon-gold);
+        }
+
+        .daily-reward-text {
+            font-size: 16px;
+            color: #fff;
+            line-height: 1.15;
+        }
+
+        /* LEVEL SELECT SCREEN */
+        .level-sections {
+            width: 95%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .level-group-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 11px;
+            color: var(--neon-gold);
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        .level-row {
+            display: grid;
+            gap: 12px;
+        }
+
+        .level-row.four-cols {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .level-row.two-cols {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .level-card {
+            border: 2px solid var(--vintage-border);
+            background: rgba(20, 15, 10, 0.92);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            min-height: 150px;
+        }
+
+        .level-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 0 18px rgba(255, 204, 0, 0.65);
+            border-color: #fff;
+        }
+
+        .level-card h3 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            color: var(--neon-gold);
+            margin-bottom: 4px;
+        }
+
+        .level-card .badge {
+            font-size: 16px;
+            color: var(--neon-blue);
+            margin-bottom: 4px;
+        }
+
+        .level-card p {
+            font-size: 17px;
+            color: #ddd;
+            line-height: 1.25;
+        }
+
+        .level-card .time-tag {
+            margin-top: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            color: var(--neon-green);
+        }
+
+        /* SHOP SCREEN */
+        .shop-panel {
+            width: 94%;
+            height: 495px;
+            background: rgba(22, 16, 12, 0.94);
+            border: 3px solid var(--vintage-border);
+            border-radius: 14px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+        }
+
+        .shop-category-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            color: var(--neon-gold);
+            border-bottom: 1px dashed #554433;
+            padding-bottom: 6px;
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .shop-item-card {
+            background: rgba(0, 0, 0, 0.58);
+            border: 2px solid #554433;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            gap: 7px;
+        }
+
+        .shop-item-card.equipped {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 12px rgba(51, 255, 51, 0.25);
+        }
+
+        .shop-visual-box {
+            width: 100%;
+            height: 76px;
+            background: radial-gradient(circle, #2a2018 0%, #0d0a08 100%);
+            border: 1px solid #443322;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shop-item-name {
+            font-size: 21px;
+            color: #fff;
+        }
+
+        .shop-item-desc {
+            font-size: 16px;
+            color: #bbb;
+            line-height: 1.2;
+        }
+
+        .shop-item-price {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 11px;
+            color: var(--neon-gold);
+        }
+
+        /* GAMEPLAY HUD */
+        .hud {
+            width: 100%;
+            height: 56px;
+            background: rgba(0,0,0,0.85);
+            border-bottom: 2px solid var(--vintage-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 22px;
+            font-size: 21px;
+            color: var(--neon-gold);
+            z-index: 10;
+        }
+
+        .hud-val {
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+        }
+
+        .hud-val.urgent {
+            color: var(--neon-red);
+            animation: blink-urgent 0.5s infinite alternate;
+        }
+
+        @keyframes blink-urgent {
+            from { opacity: 1; }
+            to { opacity: 0.45; }
+        }
+
+        /* GAMEPLAY AREA */
+        .game-viewport {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px 14px;
+            overflow: hidden;
+            background: radial-gradient(ellipse at center, #221a14 0%, #080604 100%);
+        }
+
+        .top-status-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            min-height: 64px;
+            z-index: 15;
+        }
+
+        .case-hint-box {
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid #554433;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 19px;
+            color: var(--neon-gold);
+            max-width: 340px;
+        }
+
+        .completed-sentences-box {
+            flex: 1;
+            max-height: 76px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid #554433;
+            border-radius: 8px;
+            padding: 6px 12px;
+            display: none;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .completed-sentences-box.visible {
+            display: flex;
+        }
+
+        .completed-sentences-title {
+            font-size: 16px;
+            color: var(--neon-blue);
+        }
+
+        .completed-sentence-item {
+            font-family: var(--clear-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--neon-green);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* TARGET LANES */
+        .target-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            min-height: 165px;
+            width: 100%;
+            padding: 6px 16px;
+        }
+
+        .target-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.25s ease;
+        }
+
+        .target-board {
+            width: 108px;
+            height: 108px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff0000 0%, #ff0000 20%, #ffffff 20%, #ffffff 40%, #ff0000 40%, #ff0000 60%, #ffffff 60%, #ffffff 80%, #111 80%);
+            border: 4px solid #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.65);
+            position: relative;
+            opacity: 0.38;
+            transform: scale(0.9);
+            transition: all 0.18s ease;
+        }
+
+        .target-board.skin-cyber {
+            background: radial-gradient(circle, #ff007f 0%, #ff007f 20%, #0b192c 20%, #0b192c 40%, #00e5ff 40%, #00e5ff 60%, #0b192c 60%, #0b192c 80%, #172a45 80%);
+        }
+
+        .target-board.skin-royal {
+            background: radial-gradient(circle, #ffcc00 0%, #ffcc00 20%, #2b1846 20%, #2b1846 40%, #d4af37 40%, #d4af37 60%, #1c102e 60%, #1c102e 80%, #0d0717 80%);
+        }
+
+        .target-board.skin-inferno {
+            background: radial-gradient(circle, #fff200 0%, #fff200 20%, #ff5500 20%, #ff5500 40%, #b80000 40%, #b80000 60%, #3a0909 60%, #3a0909 80%, #140303 80%);
+        }
+
+        .target-board.active {
+            opacity: 1;
+            transform: scale(1.1);
+            box-shadow: 0 0 25px var(--neon-gold), inset 0 0 12px #fff;
+            border-color: var(--neon-gold);
+        }
+
+        .target-board.completed {
+            opacity: 0.28;
+            filter: grayscale(85%);
+        }
+
+        .target-board.hit-pulse {
+            animation: board-hit 0.25s ease;
+        }
+
+        @keyframes board-hit {
+            0% { transform: scale(1.1); }
+            50% { transform: scale(1.24); box-shadow: 0 0 35px var(--neon-green); }
+            100% { transform: scale(1.1); }
+        }
+
+        .target-char {
+            font-family: var(--clear-mono);
+            font-weight: 800;
+            font-size: 46px;
+            line-height: 1;
+            color: #111;
+            -webkit-text-stroke: 2px #fff;
+            paint-order: stroke fill;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+            z-index: 2;
+        }
+
+        .target-board.active .target-char {
+            animation: pulse-char 0.7s infinite alternate;
+        }
+
+        @keyframes pulse-char {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.14); }
+        }
+
+        .case-badge {
+            margin-top: 8px;
+            font-size: 16px;
+            padding: 1px 8px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #665533;
+            color: #ddd;
+        }
+
+        .case-badge.upper {
+            color: var(--neon-gold);
+            border-color: var(--neon-gold);
+        }
+
+        .case-badge.lower {
+            color: var(--neon-blue);
+            border-color: var(--neon-blue);
+        }
+
+        /* FLOATING SCORE POPUP */
+        .score-popup {
+            position: absolute;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 13px;
+            pointer-events: none;
+            z-index: 95;
+            text-shadow: 2px 2px #000;
+            animation: float-up 0.65s ease-out forwards;
+        }
+
+        @keyframes float-up {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+            100% { opacity: 0; transform: translate(-50%, -45px) scale(1.1); }
+        }
+
+        /* SVG DART ANIMATION LAYER */
+        .dart-svg {
+            position: absolute;
+            width: 68px;
+            height: 22px;
+            z-index: 50;
+            pointer-events: none;
+            transition: left 0.13s cubic-bezier(0.2, 0.8, 0.3, 1), top 0.13s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.13s ease;
+            filter: drop-shadow(0 0 6px rgba(255, 204, 0, 0.65));
+        }
+
+        /* VIRTUAL KEYBOARD */
+        .keyboard-container {
+            width: 800px;
+            background: #18130e;
+            border: 3px solid var(--vintage-border);
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .kb-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .key {
+            background: #2c231b;
+            border: 2px solid #554433;
+            color: #d4af37;
+            font-family: var(--clear-mono);
+            font-weight: 800;
+            font-size: 17px;
+            padding: 7px 0;
+            width: 44px;
+            text-align: center;
+            border-radius: 5px;
+            box-shadow: 0 4px 0 #110d0a;
+            position: relative;
+            transition: all 0.08s;
+        }
+
+        .key.shift-key {
+            width: 88px;
+            font-size: 13px;
+            letter-spacing: 1px;
+        }
+
+        .key.active-key {
+            background: var(--neon-gold);
+            color: #000;
+            border-color: #fff;
+            box-shadow: 0 0 15px var(--neon-gold);
+            transform: translateY(-2px);
+        }
+
+        .key.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #110d0a;
+        }
+
+        .key.space {
+            width: 240px;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        /* PAUSE / DAILY MODAL OVERLAY */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            width: 460px;
+            background: var(--panel-bg);
+            border: 4px solid var(--vintage-border);
+            border-radius: 12px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.9);
+            text-align: center;
+        }
+
+        .modal-box.wide-modal {
+            width: 680px;
+        }
+
+        .modal-box h3 {
+            font-family: 'Press Start 2P', cursive;
+            color: var(--neon-gold);
+            font-size: 17px;
+        }
+
+        /* ANSWER SHOWCASE OVERLAY */
+        .answer-showcase {
+            position: absolute;
+            top: 36%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: rgba(0, 0, 0, 0.95);
+            border: 3px solid var(--neon-gold);
+            padding: 16px 32px;
+            border-radius: 10px;
+            color: var(--neon-green);
+            font-family: var(--clear-mono);
+            font-weight: 800;
+            font-size: 26px;
+            max-width: 85%;
+            text-align: center;
+            box-shadow: 0 0 30px var(--neon-gold);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 90;
+        }
+
+        .answer-showcase.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .answer-showcase div {
+            font-size: 18px;
+            color: #fff;
+            margin-top: 8px;
+            font-family: 'VT323', monospace;
+            font-weight: normal;
+        }
+
+        /* RESULTS SCREEN */
+        .results-box {
+            background: var(--panel-bg);
+            border: 4px solid var(--vintage-border);
+            border-radius: 15px;
+            padding: 24px 28px;
+            width: 620px;
+            max-height: 92%;
+            overflow-y: auto;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        .results-box h2 {
+            font-family: 'Press Start 2P', cursive;
+            color: var(--neon-gold);
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .reward-banner {
+            background: rgba(255, 204, 0, 0.14);
+            border: 2px solid var(--neon-gold);
+            border-radius: 8px;
+            padding: 8px 14px;
+            margin: 10px 0;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            color: var(--neon-gold);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0;
+            font-size: 22px;
+        }
+
+        .stat-card {
+            background: rgba(0,0,0,0.5);
+            padding: 9px;
+            border: 1px solid #443322;
+            border-radius: 8px;
+        }
+
+        .stat-card div:first-child {
+            color: #aaa;
+            font-size: 16px;
+        }
+
+        .stat-card div:last-child {
+            color: var(--neon-blue);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+
+        .result-history {
+            text-align: left;
+            background: rgba(0,0,0,0.45);
+            border: 1px solid #554433;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            max-height: 110px;
+            overflow-y: auto;
+            font-size: 18px;
+        }
+
+        .result-history-title {
+            color: var(--neon-gold);
+            margin-bottom: 4px;
+        }
+
+        .result-history-item {
+            font-family: var(--clear-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--neon-green);
+            margin-bottom: 3px;
+        }
+
+        /* TOAST NOTICE */
+        .toast-msg {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(15, 12, 10, 0.96);
+            border: 2px solid var(--neon-gold);
+            color: var(--neon-gold);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 11px;
+            padding: 10px 18px;
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.22s ease;
+            z-index: 300;
+        }
+
+        .toast-msg.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div class="top-coin-bar">
+            <span class="streak-pill" id="global-streak">🔥 0D</span>
+            <span>🪙 <span id="global-coins">0</span></span>
+        </div>
+
+        <!-- 1. MAIN MENU SCREEN -->
+        <div id="screen-main" class="screen active">
+            <div class="title-banner">
+                <h1>ENGLISH TYPING MASTER</h1>
+                <h2>TARGET SHOOTING EDITION</h2>
+            </div>
+
+            <div class="main-layout">
+                <div class="left-preview">
+                    <svg id="preview-target-svg" width="176" height="176" viewBox="0 0 200 200">
+                        <circle id="prev-r1" cx="100" cy="100" r="90" fill="#111" stroke="#d4af37" stroke-width="4"/>
+                        <circle id="prev-r2" cx="100" cy="100" r="75" fill="#e60000"/>
+                        <circle id="prev-r3" cx="100" cy="100" r="55" fill="#ffffff"/>
+                        <circle id="prev-r4" cx="100" cy="100" r="35" fill="#e60000"/>
+                        <circle id="prev-r5" cx="100" cy="100" r="15" fill="#ffcc00"/>
+                        <path id="prev-dart1" d="M 40 160 L 120 80 M 120 80 L 110 70 M 120 80 L 130 90" stroke="#ffcc00" stroke-width="4"/>
+                        <path id="prev-dart2" d="M 160 160 L 80 80 M 80 80 L 70 90 M 80 80 L 90 70" stroke="#ff3333" stroke-width="4"/>
+                    </svg>
+                    <div style="margin-top:12px; font-family:'Press Start 2P'; font-size:11px; color:var(--neon-gold)">Aa CASE SENSITIVE READY!</div>
+                </div>
+
+                <div class="right-settings">
+                    <div style="font-family:'Press Start 2P'; font-size:14px; color:var(--neon-gold); text-align:center; margin-bottom:8px;" data-i18n="settingsTitle">SETTINGS</div>
+                    
+                    <div class="setting-row">
+                        <span data-i18n="musicOpt">BACKGROUND MUSIC</span>
+                        <input type="checkbox" id="cfg-music" checked>
+                    </div>
+                    <div class="setting-row">
+                        <span data-i18n="sfxOpt">SOUND EFFECTS</span>
+                        <input type="checkbox" id="cfg-sfx" checked>
+                    </div>
+                    <div class="setting-row">
+                        <span data-i18n="showKbOpt">SHOW KEYBOARD</span>
+                        <input type="checkbox" id="cfg-keyboard" checked>
+                    </div>
+                    <div class="setting-row">
+                        <span data-i18n="langOpt">LANGUAGE</span>
+                        <select id="cfg-lang">
+                            <option value="zh">繁體中文</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-actions">
+                <button class="arcade-btn" style="font-size:16px;" id="btn-start-game" data-i18n="startBtn">START GAME</button>
+                <button class="arcade-btn gold-btn" id="btn-open-daily" data-i18n="dailyBtn">DAILY LOGIN</button>
+                <button class="arcade-btn" style="background: linear-gradient(180deg, #1b6ca8 0%, #0f3d63 100%);" id="btn-open-shop-main" data-i18n="shopBtn">DART SHOP</button>
+            </div>
+        </div>
+
+        <!-- 2. LEVEL SELECT SCREEN -->
+        <div id="screen-level" class="screen">
+            <div class="title-banner" style="margin-bottom: 6px; padding: 10px 24px;">
+                <h1 style="font-size: 20px; margin-bottom: 0;" data-i18n="selectStage">SELECT STAGE</h1>
+            </div>
+
+            <div class="level-sections">
+                <div>
+                    <div class="level-group-title" data-i18n="groupBasicWords">LETTERS & WORDS (越難秒數越充裕)</div>
+                    <div class="level-row four-cols">
+                        <div class="level-card" onclick="startGame('letters')">
+                            <h3 data-i18n="lvlLettersTitle">LETTERS</h3>
+                            <div class="badge" data-i18n="lvlLettersSub">大小寫字母</div>
+                            <p data-i18n="lvlLettersDesc">練習大小寫英文字母與精準擊打</p>
+                            <div class="time-tag">60s</div>
+                        </div>
+
+                        <div class="level-card" onclick="startGame('word_easy')">
+                            <h3 data-i18n="lvlWordEasyTitle">EASY WORDS</h3>
+                            <div class="badge" data-i18n="lvlWordEasySub">簡單單字</div>
+                            <p data-i18n="lvlWordEasyDesc">3～4 字母單字，快速建立手感</p>
+                            <div class="time-tag">60s</div>
+                        </div>
+
+                        <div class="level-card" onclick="startGame('word_med')">
+                            <h3 data-i18n="lvlWordMedTitle">MEDIUM WORDS</h3>
+                            <div class="badge" data-i18n="lvlWordMedSub">中等單字</div>
+                            <p data-i18n="lvlWordMedDesc">5～6 字母單字，含大小寫變化</p>
+                            <div class="time-tag">75s</div>
+                        </div>
+
+                        <div class="level-card" onclick="startGame('word_hard')">
+                            <h3 data-i18n="lvlWordHardTitle">HARD WORDS</h3>
+                            <div class="badge" data-i18n="lvlWordHardSub">困難單字</div>
+                            <p data-i18n="lvlWordHardDesc">7 字母以上進階單字挑戰</p>
+                            <div class="time-tag">90s</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="level-group-title" data-i18n="groupSentences">SENTENCES (2～3 分鐘長效練習)</div>
+                    <div class="level-row two-cols">
+                        <div class="level-card" onclick="startGame('sent_short')" style="min-height: 136px;">
+                            <h3 data-i18n="lvlSentShortTitle">SHORT SENTENCES</h3>
+                            <div class="badge" data-i18n="lvlSentShortSub">短句子</div>
+                            <p data-i18n="lvlSentShortDesc">簡短句子練習，注意大小寫與空白鍵</p>
+                            <div class="time-tag">120s (2 MIN)</div>
+                        </div>
+
+                        <div class="level-card" onclick="startGame('sent_long')" style="min-height: 136px;">
+                            <h3 data-i18n="lvlSentLongTitle">LONG SENTENCES</h3>
+                            <div class="badge" data-i18n="lvlSentLongSub">長句子</div>
+                            <p data-i18n="lvlSentLongDesc">完整長句滑動靶心，挑戰連貫打字</p>
+                            <div class="time-tag">180s (3 MIN)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <button class="arcade-btn" style="margin-top:12px;" id="btn-back-main" data-i18n="backBtn">MAIN MENU</button>
+                <button class="arcade-btn" style="margin-top:12px; background: linear-gradient(180deg, #1b6ca8 0%, #0f3d63 100%);" id="btn-open-shop-level" data-i18n="shopBtn">DART SHOP</button>
+            </div>
+        </div>
+
+        <!-- 2.5 SHOP SCREEN -->
+        <div id="screen-shop" class="screen">
+            <div class="title-banner" style="margin-bottom: 10px; padding: 10px 24px;">
+                <h1 style="font-size: 20px; margin-bottom: 0;" data-i18n="shopTitle">DART SHOP</h1>
+            </div>
+
+            <div class="shop-panel" id="shop-panel"></div>
+
+            <button class="arcade-btn" style="margin-top:12px;" id="btn-shop-back" data-i18n="backBtn">MAIN MENU</button>
+        </div>
+
+        <!-- 3. GAMEPLAY SCREEN -->
+        <div id="screen-game" class="screen" style="padding:0;">
+            <div class="hud">
+                <div><span data-i18n="modeHud">MODE:</span> <span id="hud-mode" class="hud-val" style="color:var(--neon-blue); font-size:12px;">-</span></div>
+                <div><span data-i18n="scoreHud">SCORE:</span> <span id="hud-score" class="hud-val">00000</span></div>
+                <div><span data-i18n="timeHud">TIME:</span> <span id="hud-time" class="hud-val">60</span>s</div>
+                <div><span data-i18n="accHud">ACCURACY:</span> <span id="hud-acc" class="hud-val">100%</span></div>
+                <div>🪙 <span id="hud-coins" class="hud-val" style="color:var(--neon-gold);">0</span></div>
+                <button id="btn-pause" style="background:none; border:none; cursor:pointer; font-size:24px;">⚙️</button>
+            </div>
+
+            <div class="game-viewport" id="viewport">
+                <div class="top-status-bar">
+                    <div class="case-hint-box" id="case-hint-box">-</div>
+                    <div class="completed-sentences-box" id="completed-sentences-box">
+                        <div class="completed-sentences-title" data-i18n="doneSentencesTitle">已完成句子：</div>
+                        <div id="completed-sentences-list"></div>
+                    </div>
+                </div>
+
+                <!-- Answer Showcase Banner -->
+                <div id="answer-showcase" class="answer-showcase">
+                    <span id="showcase-text">TARGET CLEAR!</span>
+                    <div id="showcase-sub">EXCELLENT SHOOTING</div>
+                </div>
+
+                <!-- Dynamic Target Boards -->
+                <div id="target-container" class="target-container"></div>
+
+                <!-- Virtual Keyboard View -->
+                <div id="keyboard-view" class="keyboard-container">
+                    <div class="kb-row" id="kb-row-1"></div>
+                    <div class="kb-row" id="kb-row-2"></div>
+                    <div class="kb-row" id="kb-row-3"></div>
+                    <div class="kb-row" id="kb-row-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. PAUSE MODAL -->
+        <div id="modal-pause" class="modal-overlay">
+            <div class="modal-box">
+                <h3 data-i18n="pauseTitle">GAME PAUSED</h3>
+
+                <div class="setting-row">
+                    <span data-i18n="musicOpt">BACKGROUND MUSIC</span>
+                    <input type="checkbox" id="pause-cfg-music">
+                </div>
+                <div class="setting-row">
+                    <span data-i18n="sfxOpt">SOUND EFFECTS</span>
+                    <input type="checkbox" id="pause-cfg-sfx">
+                </div>
+                <div class="setting-row">
+                    <span data-i18n="showKbOpt">SHOW KEYBOARD</span>
+                    <input type="checkbox" id="pause-cfg-kb">
+                </div>
+
+                <button class="arcade-btn" id="btn-resume" data-i18n="resumeBtn">RESUME</button>
+                <button class="arcade-btn" id="btn-exit-level" style="background: linear-gradient(180deg, #cc0000 0%, #660000 100%);" data-i18n="exitLevelBtn">EXIT TO LEVEL SELECT</button>
+            </div>
+        </div>
+
+        <!-- 4.5 DAILY LOGIN MODAL -->
+        <div id="modal-daily" class="modal-overlay">
+            <div class="modal-box wide-modal">
+                <h3 data-i18n="dailyModalTitle">7-DAY LOGIN REWARDS</h3>
+                <div id="daily-streak-info" style="font-size:20px; color:var(--neon-blue);">-</div>
+                <div class="daily-grid" id="daily-grid"></div>
+                <div>
+                    <button class="arcade-btn gold-btn" id="btn-claim-daily-now" data-i18n="claimTodayBtn">CLAIM TODAY</button>
+                    <button class="arcade-btn" id="btn-close-daily" data-i18n="closeBtn">CLOSE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. RESULTS SCREEN -->
+        <div id="screen-result" class="screen">
+            <div class="results-box">
+                <h2 data-i18n="resultTitle">STAGE COMPLETE!</h2>
+                <div id="res-mode-label" style="color:var(--neon-blue); font-size:20px; margin-bottom:6px;">-</div>
+                <div class="reward-banner" id="res-reward-banner">+0 🪙</div>
+
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div data-i18n="finalScore">FINAL SCORE</div>
+                        <div id="res-score">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div data-i18n="accuracy">ACCURACY</div>
+                        <div id="res-acc">100%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div data-i18n="bullseyes">BULLSEYES</div>
+                        <div id="res-bullseyes">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div data-i18n="typingSpeed">SPEED (WPM)</div>
+                        <div id="res-wpm">0</div>
+                    </div>
+                </div>
+
+                <div class="result-history" id="res-history-box" style="display:none;">
+                    <div class="result-history-title" data-i18n="doneSentencesTitle">已完成句子：</div>
+                    <div id="res-history-list"></div>
+                </div>
+
+                <button class="arcade-btn" id="btn-replay" data-i18n="playAgain">PLAY AGAIN</button>
+                <button class="arcade-btn gold-btn" id="btn-result-shop" data-i18n="shopBtn">DART SHOP</button>
+                <button class="arcade-btn" id="btn-result-level" data-i18n="backToLevels">LEVEL SELECT</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-msg" class="toast-msg"></div>
+
+    <script>
+        /* --- TRANSLATIONS (LOCALIZATION) --- */
+        const i18n = {
+            zh: {
+                settingsTitle: "遊戲設定",
+                musicOpt: "背景音樂",
+                sfxOpt: "音效",
+                showKbOpt: "顯示鍵盤",
+                langOpt: "語言",
+                startBtn: "開始遊戲",
+                dailyBtn: "每日登入獎勵",
+                dailyModalTitle: "七日連續登入獎勵",
+                claimTodayBtn: "領取今日獎勵",
+                claimedTodayBtn: "今日已領取",
+                closeBtn: "關閉",
+                streakText: "目前連續登入：{0} 天（第 5 天、第 7 天有特殊獎勵！）",
+                dayLabel: "第 {0} 天",
+                specialBadge: "★ 特殊獎勵",
+                dailyToastSuccess: "已領取第 {0} 天獎勵！",
+                dailyToastClaimed: "今天的每日獎勵已經領取過囉！",
+                shopBtn: "獎勵商店",
+                shopTitle: "鏢靶獎勵商店",
+                shopCatDart: "飛鏢造型（DART SKINS）",
+                shopCatTarget: "標靶造型（TARGET SKINS）",
+                shopCatItem: "關卡道具（STAGE ITEMS）",
+                buyBtn: "購買",
+                equipBtn: "裝備",
+                equippedBtn: "已裝備",
+                activeBuffBtn: "已啟用（+10s）",
+                inactiveBuffBtn: "未啟用（點擊啟用）",
+                notEnoughCoins: "金幣不足！多打幾局賺金幣吧",
+                boughtToast: "購買成功！",
+                selectStage: "選擇關卡與難度",
+                groupBasicWords: "字母與單字分級（越難秒數越充裕）",
+                groupSentences: "句子分級（2～3 分鐘長效練習）",
+                lvlLettersTitle: "LETTERS",
+                lvlLettersSub: "大小寫字母",
+                lvlLettersDesc: "練習大小寫英文字母與精準擊打",
+                lvlWordEasyTitle: "EASY WORDS",
+                lvlWordEasySub: "簡單單字",
+                lvlWordEasyDesc: "3～4 字母單字，快速建立手感",
+                lvlWordMedTitle: "MEDIUM WORDS",
+                lvlWordMedSub: "中等單字",
+                lvlWordMedDesc: "5～6 字母單字，含大小寫變化",
+                lvlWordHardTitle: "HARD WORDS",
+                lvlWordHardSub: "困難單字",
+                lvlWordHardDesc: "7 字母以上進階單字挑戰",
+                lvlSentShortTitle: "SHORT SENTENCES",
+                lvlSentShortSub: "短句子",
+                lvlSentShortDesc: "簡短句子練習，注意大小寫與空白鍵",
+                lvlSentLongTitle: "LONG SENTENCES",
+                lvlSentLongSub: "長句子",
+                lvlSentLongDesc: "完整長句滑動靶心，挑戰連貫打字",
+                backBtn: "返回主頁",
+                modeHud: "關卡:",
+                scoreHud: "得分:",
+                timeHud: "時間:",
+                accHud: "準確率:",
+                doneSentencesTitle: "已完成句子：",
+                pauseTitle: "遊戲暫停",
+                resumeBtn: "繼續遊戲",
+                exitLevelBtn: "結束遊戲（返回選關）",
+                resultTitle: "時間到！通關結算",
+                rewardPrefix: "通關獎勵：",
+                finalScore: "最終得分",
+                accuracy: "整體準確率",
+                bullseyes: "紅心數量 (Bullseyes)",
+                typingSpeed: "打字速度 (WPM)",
+                playAgain: "再試一次",
+                backToLevels: "返回選擇關卡",
+                upperLabel: "大寫",
+                lowerLabel: "小寫",
+                spaceLabel: "空白鍵",
+                needUpperHint: "目前目標：大寫字母（請搭配 Shift 或 CapsLock）",
+                needLowerHint: "目前目標：小寫字母",
+                needSpaceHint: "目前目標：空白鍵（SPACE）",
+                completedSub: "完成目標！準備下一題",
+                timeBoostActiveNote: "（已啟用開局 +10 秒道具）"
+            },
+            en: {
+                settingsTitle: "SETTINGS",
+                musicOpt: "BACKGROUND MUSIC",
+                sfxOpt: "SOUND EFFECTS",
+                showKbOpt: "SHOW KEYBOARD",
+                langOpt: "LANGUAGE",
+                startBtn: "START GAME",
+                dailyBtn: "DAILY LOGIN",
+                dailyModalTitle: "7-DAY LOGIN REWARDS",
+                claimTodayBtn: "CLAIM TODAY",
+                claimedTodayBtn: "CLAIMED TODAY",
+                closeBtn: "CLOSE",
+                streakText: "Current Streak: {0} Day(s) (Special rewards on Day 5 & Day 7!)",
+                dayLabel: "DAY {0}",
+                specialBadge: "★ SPECIAL",
+                dailyToastSuccess: "Claimed Day {0} reward!",
+                dailyToastClaimed: "Today's daily reward is already claimed!",
+                shopBtn: "REWARD SHOP",
+                shopTitle: "TARGET REWARD SHOP",
+                shopCatDart: "DART SKINS",
+                shopCatTarget: "TARGET SKINS",
+                shopCatItem: "STAGE ITEMS",
+                buyBtn: "BUY",
+                equipBtn: "EQUIP",
+                equippedBtn: "EQUIPPED",
+                activeBuffBtn: "ACTIVE (+10s)",
+                inactiveBuffBtn: "INACTIVE (CLICK)",
+                notEnoughCoins: "Not enough coins!",
+                boughtToast: "Purchased!",
+                selectStage: "SELECT STAGE & DIFFICULTY",
+                groupBasicWords: "LETTERS & WORDS TIERS",
+                groupSentences: "SENTENCES TIERS (2-3 MIN ROUNDS)",
+                lvlLettersTitle: "LETTERS",
+                lvlLettersSub: "UPPER & LOWERCASE",
+                lvlLettersDesc: "Practice case-sensitive letters with dart targets",
+                lvlWordEasyTitle: "EASY WORDS",
+                lvlWordEasySub: "SHORT WORDS",
+                lvlWordEasyDesc: "3-4 letter words for fast warm-up",
+                lvlWordMedTitle: "MEDIUM WORDS",
+                lvlWordMedSub: "MID WORDS",
+                lvlWordMedDesc: "5-6 letter words with mixed casing",
+                lvlWordHardTitle: "HARD WORDS",
+                lvlWordHardSub: "LONG WORDS",
+                lvlWordHardDesc: "7+ letter tough words challenge",
+                lvlSentShortTitle: "SHORT SENTENCES",
+                lvlSentShortSub: "SHORT SENTENCES",
+                lvlSentShortDesc: "Crisp sentences with capitals & spaces",
+                lvlSentLongTitle: "LONG SENTENCES",
+                lvlSentLongSub: "LONG SENTENCES",
+                lvlSentLongDesc: "Sliding target lane for longer sentences",
+                backBtn: "MAIN MENU",
+                modeHud: "MODE:",
+                scoreHud: "SCORE:",
+                timeHud: "TIME:",
+                accHud: "ACCURACY:",
+                doneSentencesTitle: "Completed Sentences:",
+                pauseTitle: "GAME PAUSED",
+                resumeBtn: "RESUME",
+                exitLevelBtn: "EXIT TO LEVEL SELECT",
+                resultTitle: "ROUND COMPLETE!",
+                rewardPrefix: "CLEAR REWARD:",
+                finalScore: "FINAL SCORE",
+                accuracy: "ACCURACY",
+                bullseyes: "BULLSEYES",
+                typingSpeed: "TYPING SPEED (WPM)",
+                playAgain: "PLAY AGAIN",
+                backToLevels: "LEVEL SELECT",
+                upperLabel: "UPPER",
+                lowerLabel: "LOWER",
+                spaceLabel: "SPACE",
+                needUpperHint: "Target: UPPERCASE (Use Shift or CapsLock)",
+                needLowerHint: "Target: lowercase",
+                needSpaceHint: "Target: SPACEBAR",
+                completedSub: "TARGET CLEARED!",
+                timeBoostActiveNote: " (+10s Time Boost Active)"
+            }
+        };
+
+        /* --- 7-DAY DAILY REWARDS SCHEDULE --- */
+        const DAILY_REWARDS = [
+            { day: 1, coins: 80, special: false, labelZh: "80 🪙", labelEn: "80 🪙" },
+            { day: 2, coins: 120, special: false, labelZh: "120 🪙", labelEn: "120 🪙" },
+            { day: 3, coins: 160, special: false, labelZh: "160 🪙", labelEn: "160 🪙" },
+            { day: 4, coins: 220, special: false, labelZh: "220 🪙", labelEn: "220 🪙" },
+            { day: 5, coins: 450, special: true, unlockDart: "dart_aurora", fallbackCoins: 650, labelZh: "450 🪙 + 極光飛鏢", labelEn: "450 🪙 + Aurora Dart" },
+            { day: 6, coins: 280, special: false, labelZh: "280 🪙", labelEn: "280 🪙" },
+            { day: 7, coins: 800, special: true, unlockTarget: "target_inferno", fallbackCoins: 1100, labelZh: "800 🪙 + 烈焰靶面", labelEn: "800 🪙 + Inferno Board" }
+        ];
+
+        /* --- SHOP CATALOG --- */
+        const SHOP_ITEMS = {
+            darts: [
+                { id: "dart_classic", price: 0, nameZh: "經典金紅飛鏢", nameEn: "Classic Dart", descZh: "初始標準飛鏢造型", descEn: "Starter arcade dart", finColor: "#ffcc00", tailColor: "#ff3333" },
+                { id: "dart_cyber", price: 450, nameZh: "霓虹青焰飛鏢", nameEn: "Cyber Cyan Dart", descZh: "電光青尾翼與箭桿", descEn: "Electric cyan flight fins", finColor: "#00e5ff", tailColor: "#0088ff" },
+                { id: "dart_aurora", price: 750, nameZh: "極光紫金飛鏢", nameEn: "Aurora Royal Dart", descZh: "第五天簽到限定造型，也可商店入手", descEn: "Day-5 login special or shop unlock", finColor: "#e066ff", tailColor: "#ffcc00" },
+                { id: "dart_emerald", price: 1200, nameZh: "翡翠神射飛鏢", nameEn: "Emerald Pro Dart", descZh: "高階螢光綠神射尾翼", descEn: "High-tier emerald precision fins", finColor: "#aaff00", tailColor: "#00cc44" }
+            ],
+            targets: [
+                { id: "target_classic", price: 0, nameZh: "經典紅白靶", nameEn: "Classic Red-White", descZh: "傳統鏢靶紅白配色", descEn: "Classic red & white rings", cssClass: "", colors: ["#111", "#e60000", "#ffffff", "#e60000", "#ffcc00"] },
+                { id: "target_cyber", price: 550, nameZh: "賽博霓虹靶", nameEn: "Cyber Neon Board", descZh: "深藍底搭配霓虹粉與電光青", descEn: "Dark navy with neon pink & cyan", cssClass: "skin-cyber", colors: ["#172a45", "#ff007f", "#0b192c", "#00e5ff", "#ffcc00"] },
+                { id: "target_royal", price: 900, nameZh: "皇家紫金靶", nameEn: "Royal Gold Board", descZh: "尊貴紫金配色靶心", descEn: "Royal purple & gold rings", cssClass: "skin-royal", colors: ["#0d0717", "#d4af37", "#2b1846", "#9b59b6", "#ffcc00"] },
+                { id: "target_inferno", price: 1500, nameZh: "傳說烈焰靶", nameEn: "Inferno Legend Board", descZh: "第七天簽到限定造型，熾熱火焰環", descEn: "Day-7 login special or shop unlock", cssClass: "skin-inferno", colors: ["#140303", "#b80000", "#ff5500", "#ff8800", "#fff200"] }
+            ],
+            items: [
+                { id: "item_plus10s", price: 350, nameZh: "開局加時 +10 秒", nameEn: "Time Boost +10s", descZh: "永久解鎖，可在商店切換啟用或關閉", descEn: "Permanent unlock; toggle active state anytime", bonusSec: 10 }
+            ]
+        };
+
+        /* --- EXPANDED STAGE CONFIGURATIONS --- */
+        const STAGE_CONFIGS = {
+            letters: {
+                time: 60,
+                baseCoin: 20,
+                isSentence: false,
+                nameZh: "大小寫字母",
+                nameEn: "CASE LETTERS",
+                pool: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("")
+            },
+            word_easy: {
+                time: 60,
+                baseCoin: 25,
+                isSentence: false,
+                nameZh: "簡單單字",
+                nameEn: "EASY WORDS",
+                pool: [
+                    "cat", "aim", "hit", "bow", "arc", "win", "top", "jet", "fox", "key",
+                    "sun", "sky", "run", "fly", "map", "pen", "cup", "box", "red", "ice",
+                    "owl", "bee", "ant", "dog", "hat", "gem", "orb", "ray", "net", "tag",
+                    "log", "kit", "pro", "ace", "zen", "dot", "pin", "bar", "pod", "web",
+                    "Dart", "Bull", "Shot", "Fire", "Game", "Star", "Fast", "Gold", "Hero", "Jump",
+                    "King", "Lion", "Moon", "Note", "Open", "Play", "Quiz", "Ring", "Ship", "Time",
+                    "Unit", "View", "Wind", "Zone", "Peak", "Bolt", "Dash", "Glow", "Mint", "Wave",
+                    "Apex", "Nova", "Echo", "Vibe", "Core"
+                ]
+            },
+            word_med: {
+                time: 75,
+                baseCoin: 40,
+                isSentence: false,
+                nameZh: "中等單字",
+                nameEn: "MEDIUM WORDS",
+                pool: [
+                    "Target", "Center", "Archer", "Sniper", "Master", "Focus", "Combo", "Trigger",
+                    "Quick", "Strike", "Hunter", "Flight", "Arrow", "Shield", "Bronze", "Silver",
+                    "Golden", "Rocket", "Planet", "Forest", "Ocean", "Desert", "Valley", "Bridge",
+                    "Castle", "Dragon", "Knight", "Wizard", "Spirit", "Energy", "Signal", "Beacon",
+                    "Motion", "Rhythm", "Tempo", "Sprint", "Charge", "Impact", "Vector", "Radius",
+                    "active", "breeze", "candle", "danger", "effort", "fabric", "galaxy", "harbor",
+                    "island", "jungle", "kernel", "ladder", "magnet", "nature", "orange", "puzzle",
+                    "quartz", "rescue", "shadow", "temple", "unique", "velvet", "wonder", "yellow",
+                    "zenith", "anchor", "battle", "chrome", "dynamo", "empire", "falcon", "glitch",
+                    "helmet", "ignite", "jigsaw"
+                ]
+            },
+            word_hard: {
+                time: 90,
+                baseCoin: 55,
+                isSentence: false,
+                nameZh: "困難單字",
+                nameEn: "HARD WORDS",
+                pool: [
+                    "Accuracy", "Precision", "Champion", "Velocity", "Momentum", "Trajectory",
+                    "SharpShooter", "Reflexes", "Challenge", "Discipline", "Adventure", "Algorithm",
+                    "Atmosphere", "Boundary", "Brilliant", "Calibration", "Catapult", "Chronicle",
+                    "Concentration", "Confidence", "Conqueror", "Coordinate", "Crystalline", "Dedication",
+                    "Destination", "Determination", "Dimension", "Discovery", "Efficiency", "Electricity",
+                    "Endurance", "Enthusiasm", "Equilibrium", "Evolution", "Excellence", "Expedition",
+                    "Extraordinary", "Foundation", "Frequency", "Generation", "Gravitation", "Harmony",
+                    "Illumination", "Imagination", "Improvement", "Innovation", "Inspiration", "Intelligence",
+                    "Keyboard", "Labyrinth", "Legendary", "Magnificent", "Masterpiece", "Mechanical",
+                    "Millennium", "Navigation", "Observation", "Opportunity", "Orchestra", "Perfection",
+                    "Persistence", "Phenomenon", "Philosophy", "Playground", "Reflection", "Resolution",
+                    "Revolution", "Strategist", "Tournament", "Victory"
+                ]
+            },
+            sent_short: {
+                time: 120,
+                baseCoin: 70,
+                isSentence: true,
+                nameZh: "短句子",
+                nameEn: "SHORT SENTENCES",
+                pool: [
+                    "Aim at the center.",
+                    "Type fast and true.",
+                    "Hit the red bullseye!",
+                    "Stay calm and shoot.",
+                    "Every shot counts.",
+                    "Keep your eyes sharp.",
+                    "Trust your muscle memory.",
+                    "Focus on one key at a time.",
+                    "Steady rhythm builds speed.",
+                    "Never rush the first letter.",
+                    "Sharp focus wins the game.",
+                    "Clean hits earn more gold.",
+                    "Watch the active target.",
+                    "Breathe and keep typing.",
+                    "Small steps lead to mastery.",
+                    "Accuracy beats blind speed.",
+                    "Check upper and lower case.",
+                    "Ready your fingers to fire.",
+                    "Great timing hits the core.",
+                    "Practice brings real power.",
+                    "Light touch on every key.",
+                    "Finish strong before time runs out."
+                ]
+            },
+            sent_long: {
+                time: 180,
+                baseCoin: 95,
+                isSentence: true,
+                nameZh: "長句子",
+                nameEn: "LONG SENTENCES",
+                pool: [
+                    "Practice makes perfect when you aim for the bullseye.",
+                    "Speed and accuracy work together in every round.",
+                    "Watch the active target board and hit the exact case.",
+                    "Steady hands and sharp focus win the typing match.",
+                    "Good rhythm helps you hit every target without rushing.",
+                    "Keep your posture relaxed and let your fingers glide smoothly.",
+                    "Every accurate keystroke brings you closer to a new high score.",
+                    "Mastering the keyboard takes patience, focus, and daily effort.",
+                    "Look ahead at the upcoming letters while keeping a steady pace.",
+                    "True typing speed comes naturally once your accuracy is solid.",
+                    "Do not panic when the timer drops below ten seconds.",
+                    "Consistent daily practice turns difficult words into easy habits.",
+                    "Pay close attention to capital letters and spaces between words.",
+                    "A calm archer always hits closer to the center of the board.",
+                    "Challenge yourself to beat your previous record with fewer misses.",
+                    "Developing strong keyboard awareness saves time in every task.",
+                    "Quick reflexes and clear concentration make every dart fly true.",
+                    "Take a deep breath and maintain your flow across long sentences.",
+                    "Precision under pressure is the hallmark of a true typing master.",
+                    "Earn coins from every stage to unlock rare darts and target boards.",
+                    "Keep your eyes on the screen instead of looking down at the keys.",
+                    "Celebrate every bullseye and learn from each missed shot."
+                ]
+            }
+        };
+
+        /* --- PERSISTENT PLAYER DATA --- */
+        const STORAGE_KEY = "typing_dart_game_save_v2";
+
+        function getTodayKey() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const d = String(now.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        function isYesterdayKey(dateStr) {
+            if (!dateStr) return false;
+            const yest = new Date();
+            yest.setDate(yest.getDate() - 1);
+            const y = yest.getFullYear();
+            const m = String(yest.getMonth() + 1).padStart(2, "0");
+            const d = String(yest.getDate()).padStart(2, "0");
+            return dateStr === `${y}-${m}-${d}`;
+        }
+
+        let playerData = {
+            coins: 60,
+            streak: 0,
+            lastDailyDate: "",
+            owned: ["dart_classic", "target_classic"],
+            equippedDart: "dart_classic",
+            equippedTarget: "target_classic",
+            timeBoostEnabled: false
+        };
+
+        function loadPlayerData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    playerData = { ...playerData, ...parsed };
+                    if (!Array.isArray(playerData.owned)) playerData.owned = ["dart_classic", "target_classic"];
+                    if (!playerData.owned.includes("dart_classic")) playerData.owned.push("dart_classic");
+                    if (!playerData.owned.includes("target_classic")) playerData.owned.push("target_classic");
+                    if (playerData.lastDailyDate && playerData.lastDailyDate !== getTodayKey() && !isYesterdayKey(playerData.lastDailyDate)) {
+                        playerData.streak = 0;
+                    }
+                }
+            } catch (e) {}
+            savePlayerData();
+        }
+
+        function savePlayerData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(playerData));
+            } catch (e) {}
+            updateCoinDisplays();
+            updatePreviewSkins();
+        }
+
+        function updateCoinDisplays() {
+            document.getElementById("global-coins").innerText = playerData.coins;
+            document.getElementById("global-streak").innerText = `🔥 ${playerData.streak}D`;
+            const hudCoins = document.getElementById("hud-coins");
+            if (hudCoins) hudCoins.innerText = playerData.coins;
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast-msg");
+            el.innerText = msg;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 2000);
+        }
+
+        /* --- DAILY LOGIN REWARD --- */
+        function hasClaimedToday() {
+            return playerData.lastDailyDate === getTodayKey();
+        }
+
+        function getNextStreakDayNumber() {
+            if (hasClaimedToday()) {
+                return Math.max(1, ((playerData.streak - 1) % 7) + 1);
+            }
+            const nextStreak = isYesterdayKey(playerData.lastDailyDate) ? playerData.streak + 1 : 1;
+            return ((nextStreak - 1) % 7) + 1;
+        }
+
+        function openDailyModal() {
+            sfx.init();
+            renderDailyModal();
+            document.getElementById("modal-daily").classList.add("active");
+        }
+
+        function closeDailyModal() {
+            document.getElementById("modal-daily").classList.remove("active");
+        }
+
+        function renderDailyModal() {
+            const lang = config.lang;
+            const grid = document.getElementById("daily-grid");
+            grid.innerHTML = "";
+
+            const claimedToday = hasClaimedToday();
+            const currentCycleDay = getNextStreakDayNumber();
+            const completedInCycle = claimedToday ? currentCycleDay : currentCycleDay - 1;
+
+            document.getElementById("daily-streak-info").innerText =
+                i18n[lang].streakText.replace("{0}", playerData.streak);
+
+            DAILY_REWARDS.forEach(item => {
+                const card = document.createElement("div");
+                const isClaimed = item.day <= completedInCycle;
+                const isTodayTarget = !claimedToday && item.day === currentCycleDay;
+
+                card.className = `daily-day-card${item.special ? " special" : ""}${isTodayTarget ? " today" : ""}${isClaimed ? " claimed" : ""}`;
+
+                const dayEl = document.createElement("div");
+                dayEl.className = "daily-day-label";
+                dayEl.innerText = i18n[lang].dayLabel.replace("{0}", item.day);
+
+                const rewEl = document.createElement("div");
+                rewEl.className = "daily-reward-text";
+                rewEl.innerText = lang === "zh" ? item.labelZh : item.labelEn;
+
+                card.appendChild(dayEl);
+                card.appendChild(rewEl);
+
+                if (item.special) {
+                    const spEl = document.createElement("div");
+                    spEl.style.fontSize = "13px";
+                    spEl.style.color = "#ffcc00";
+                    spEl.innerText = i18n[lang].specialBadge;
+                    card.appendChild(spEl);
+                }
+
+                grid.appendChild(card);
+            });
+
+            const claimBtn = document.getElementById("btn-claim-daily-now");
+            if (claimedToday) {
+                claimBtn.innerText = i18n[lang].claimedTodayBtn;
+                claimBtn.disabled = true;
+            } else {
+                claimBtn.innerText = i18n[lang].claimTodayBtn;
+                claimBtn.disabled = false;
+            }
+        }
+
+        function claimDailyReward() {
+            sfx.init();
+            const lang = config.lang;
+            if (hasClaimedToday()) {
+                showToast(i18n[lang].dailyToastClaimed);
+                return;
+            }
+
+            playerData.streak = isYesterdayKey(playerData.lastDailyDate) ? playerData.streak + 1 : 1;
+            playerData.lastDailyDate = getTodayKey();
+            const dayNum = ((playerData.streak - 1) % 7) + 1;
+            const rewardCfg = DAILY_REWARDS[dayNum - 1];
+
+            let totalCoins = rewardCfg.coins;
+            if (rewardCfg.unlockDart) {
+                if (!playerData.owned.includes(rewardCfg.unlockDart)) {
+                    playerData.owned.push(rewardCfg.unlockDart);
+                    playerData.equippedDart = rewardCfg.unlockDart;
+                } else {
+                    totalCoins += rewardCfg.fallbackCoins || 200;
+                }
+            }
+            if (rewardCfg.unlockTarget) {
+                if (!playerData.owned.includes(rewardCfg.unlockTarget)) {
+                    playerData.owned.push(rewardCfg.unlockTarget);
+                    playerData.equippedTarget = rewardCfg.unlockTarget;
+                } else {
+                    totalCoins += rewardCfg.fallbackCoins || 300;
+                }
+            }
+
+            playerData.coins += totalCoins;
+            sfx.playHit(true);
+            savePlayerData();
+            renderDailyModal();
+            showToast(i18n[lang].dailyToastSuccess.replace("{0}", dayNum));
+        }
+
+        /* --- SHOP VISUALS & LOGIC --- */
+        function createItemPreviewSvg(type, item) {
+            if (type === "dart") {
+                return `
+                    <svg viewBox="0 0 120 40" width="110" height="36">
+                        <polygon points="8,20 26,8 26,32" fill="${item.finColor}"/>
+                        <rect x="26" y="17" width="54" height="6" rx="2" fill="#e5e5e5"/>
+                        <polygon points="80,20 108,9 108,31" fill="${item.tailColor}"/>
+                        <line x1="108" y1="20" x2="116" y2="20" stroke="#fff" stroke-width="2"/>
+                    </svg>
+                `;
+            }
+            if (type === "target") {
+                const c = item.colors || ["#111", "#e60000", "#ffffff", "#e60000", "#ffcc00"];
+                return `
+                    <svg viewBox="0 0 80 80" width="64" height="64">
+                        <circle cx="40" cy="40" r="36" fill="${c[0]}" stroke="#d4af37" stroke-width="2"/>
+                        <circle cx="40" cy="40" r="28" fill="${c[1]}"/>
+                        <circle cx="40" cy="40" r="20" fill="${c[2]}"/>
+                        <circle cx="40" cy="40" r="12" fill="${c[3]}"/>
+                        <circle cx="40" cy="40" r="6" fill="${c[4]}"/>
+                    </svg>
+                `;
+            }
+            return `
+                <svg viewBox="0 0 80 48" width="76" height="44">
+                    <circle cx="40" cy="24" r="18" fill="#1b263b" stroke="#ffcc00" stroke-width="3"/>
+                    <line x1="40" y1="24" x2="40" y2="12" stroke="#33ff33" stroke-width="2.5"/>
+                    <line x1="40" y1="24" x2="50" y2="24" stroke="#ffcc00" stroke-width="2.5"/>
+                    <text x="64" y="29" fill="#33ff33" font-family="monospace" font-size="14" font-weight="bold">+10s</text>
+                </svg>
+            `;
+        }
+
+        let previousScreenBeforeShop = "screen-main";
+
+        function openShop(fromScreenId) {
+            previousScreenBeforeShop = fromScreenId || "screen-main";
+            renderShop();
+            showScreen("screen-shop");
+        }
+
+        function renderShop() {
+            const panel = document.getElementById("shop-panel");
+            const lang = config.lang;
+            panel.innerHTML = "";
+
+            const sections = [
+                { title: i18n[lang].shopCatDart, list: SHOP_ITEMS.darts, type: "dart" },
+                { title: i18n[lang].shopCatTarget, list: SHOP_ITEMS.targets, type: "target" },
+                { title: i18n[lang].shopCatItem, list: SHOP_ITEMS.items, type: "item" }
+            ];
+
+            sections.forEach(sec => {
+                const titleEl = document.createElement("div");
+                titleEl.className = "shop-category-title";
+                titleEl.innerText = sec.title;
+                panel.appendChild(titleEl);
+
+                const grid = document.createElement("div");
+                grid.className = "shop-grid";
+
+                sec.list.forEach(item => {
+                    const card = document.createElement("div");
+                    const isOwned = playerData.owned.includes(item.id);
+                    const isEquipped =
+                        (sec.type === "dart" && playerData.equippedDart === item.id) ||
+                        (sec.type === "target" && playerData.equippedTarget === item.id);
+
+                    card.className = `shop-item-card ${isEquipped ? "equipped" : ""}`;
+
+                    const visualBox = document.createElement("div");
+                    visualBox.className = "shop-visual-box";
+                    visualBox.innerHTML = createItemPreviewSvg(sec.type, item);
+
+                    const nameEl = document.createElement("div");
+                    nameEl.className = "shop-item-name";
+                    nameEl.innerText = lang === "zh" ? item.nameZh : item.nameEn;
+
+                    const descEl = document.createElement("div");
+                    descEl.className = "shop-item-desc";
+                    descEl.innerText = lang === "zh" ? item.descZh : item.descEn;
+
+                    const priceEl = document.createElement("div");
+                    priceEl.className = "shop-item-price";
+                    priceEl.innerText = isOwned ? "OWNED" : `${item.price} 🪙`;
+
+                    const actionBtn = document.createElement("button");
+                    actionBtn.className = "arcade-btn";
+                    actionBtn.style.margin = "2px 0 0";
+                    actionBtn.style.padding = "7px 14px";
+                    actionBtn.style.fontSize = "10px";
+
+                    if (sec.type === "item") {
+                        if (!isOwned) {
+                            actionBtn.innerText = i18n[lang].buyBtn;
+                            actionBtn.onclick = () => buyShopItem(item, "item");
+                        } else {
+                            actionBtn.innerText = playerData.timeBoostEnabled ? i18n[lang].activeBuffBtn : i18n[lang].inactiveBuffBtn;
+                            actionBtn.onclick = () => {
+                                playerData.timeBoostEnabled = !playerData.timeBoostEnabled;
+                                savePlayerData();
+                                renderShop();
+                            };
+                        }
+                    } else {
+                        if (!isOwned) {
+                            actionBtn.innerText = i18n[lang].buyBtn;
+                            actionBtn.onclick = () => buyShopItem(item, sec.type);
+                        } else if (isEquipped) {
+                            actionBtn.innerText = i18n[lang].equippedBtn;
+                            actionBtn.disabled = true;
+                        } else {
+                            actionBtn.innerText = i18n[lang].equipBtn;
+                            actionBtn.onclick = () => {
+                                if (sec.type === "dart") playerData.equippedDart = item.id;
+                                if (sec.type === "target") playerData.equippedTarget = item.id;
+                                sfx.playSwoosh();
+                                savePlayerData();
+                                renderShop();
+                            };
+                        }
+                    }
+
+                    card.appendChild(visualBox);
+                    card.appendChild(nameEl);
+                    card.appendChild(descEl);
+                    card.appendChild(priceEl);
+                    card.appendChild(actionBtn);
+                    grid.appendChild(card);
+                });
+
+                panel.appendChild(grid);
+            });
+        }
+
+        function buyShopItem(item, type) {
+            sfx.init();
+            if (playerData.coins < item.price) {
+                sfx.playError();
+                showToast(i18n[config.lang].notEnoughCoins);
+                return;
+            }
+            playerData.coins -= item.price;
+            playerData.owned.push(item.id);
+            if (type === "dart") playerData.equippedDart = item.id;
+            if (type === "target") playerData.equippedTarget = item.id;
+            if (type === "item") playerData.timeBoostEnabled = true;
+
+            sfx.playHit(true);
+            savePlayerData();
+            renderShop();
+            showToast(i18n[config.lang].boughtToast);
+        }
+
+        function getEquippedDartSkin() {
+            return SHOP_ITEMS.darts.find(d => d.id === playerData.equippedDart) || SHOP_ITEMS.darts[0];
+        }
+
+        function getEquippedTargetSkin() {
+            return SHOP_ITEMS.targets.find(t => t.id === playerData.equippedTarget) || SHOP_ITEMS.targets[0];
+        }
+
+        function updatePreviewSkins() {
+            const dartSkin = getEquippedDartSkin();
+            const targetSkin = getEquippedTargetSkin();
+            const d1 = document.getElementById("prev-dart1");
+            const d2 = document.getElementById("prev-dart2");
+            if (d1) d1.setAttribute("stroke", dartSkin.finColor);
+            if (d2) d2.setAttribute("stroke", dartSkin.tailColor);
+
+            const c = targetSkin.colors || ["#111", "#e60000", "#ffffff", "#e60000", "#ffcc00"];
+            const r1 = document.getElementById("prev-r1");
+            const r2 = document.getElementById("prev-r2");
+            const r3 = document.getElementById("prev-r3");
+            const r4 = document.getElementById("prev-r4");
+            const r5 = document.getElementById("prev-r5");
+            if (r1) r1.setAttribute("fill", c[0]);
+            if (r2) r2.setAttribute("fill", c[1]);
+            if (r3) r3.setAttribute("fill", c[2]);
+            if (r4) r4.setAttribute("fill", c[3]);
+            if (r5) r5.setAttribute("fill", c[4]);
+        }
+
+        /* --- AUDIO SYNTHESIZER (WEB AUDIO API) --- */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playSwoosh() {
+                if (!config.sfx || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(420, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(90, this.ctx.currentTime + 0.09);
+                gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.09);
+            }
+            playHit(isBullseye) {
+                if (!config.sfx || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = isBullseye ? 'triangle' : 'square';
+                osc.frequency.setValueAtTime(isBullseye ? 820 : 320, this.ctx.currentTime);
+                if (isBullseye) {
+                    osc.frequency.setValueAtTime(1240, this.ctx.currentTime + 0.05);
+                }
+                gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.14);
+            }
+            playError() {
+                if (!config.sfx || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(135, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(85, this.ctx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.18);
+            }
+        }
+
+        class MusicPlayer {
+            constructor() {
+                this.ctx = null;
+                this.timer = null;
+                this.step = 0;
+            }
+            start() {
+                if (this.timer) return;
+                if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00];
+                this.timer = setInterval(() => {
+                    if (!config.music || !this.ctx || gameState.paused) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    const freq = notes[(this.step * 3 + (this.step % 4)) % notes.length];
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(0.035, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.12);
+                    this.step++;
+                }, 180);
+            }
+            stop() {
+                if (this.timer) {
+                    clearInterval(this.timer);
+                    this.timer = null;
+                }
+            }
+        }
+
+        const sfx = new SoundFX();
+        const bgm = new MusicPlayer();
+
+        /* --- STATE & CONFIG --- */
+        let config = {
+            music: true,
+            sfx: true,
+            keyboard: true,
+            lang: 'zh'
+        };
+
+        let gameState = {
+            stageKey: 'word_easy',
+            active: false,
+            paused: false,
+            score: 0,
+            totalHits: 0,
+            correctHits: 0,
+            bullseyes: 0,
+            timeLeft: 60,
+            totalTime: 60,
+            usedBoost: false,
+            timerInterval: null,
+            currentWord: "",
+            charIndex: 0,
+            targetStartTime: 0,
+            completedSentences: [],
+            deck: []
+        };
+
+        /* --- NON-REPEATING DECK SHUFFLE --- */
+        function refillAndShuffleDeck(pool, lastItem) {
+            const arr = [...pool];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            if (arr.length > 1 && arr[0] === lastItem) {
+                [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
+            }
+            return arr;
+        }
+
+        /* --- KEYBOARD LAYOUT GENERATOR --- */
+        const KB_ROWS = [
+            ["Q","W","E","R","T","Y","U","I","O","P"],
+            ["A","S","D","F","G","H","J","K","L"],
+            ["SHIFT","Z","X","C","V","B","N","M","SHIFT"],
+            ["SPACE"]
+        ];
+
+        function renderKeyboard() {
+            for (let i = 0; i < 4; i++) {
+                const rowEl = document.getElementById(`kb-row-${i+1}`);
+                rowEl.innerHTML = "";
+                KB_ROWS[i].forEach((key, idx) => {
+                    const kDiv = document.createElement("div");
+                    let cls = "key";
+                    if (key === "SPACE") cls += " space";
+                    if (key === "SHIFT") cls += " shift-key";
+                    kDiv.className = cls;
+                    kDiv.id = key === "SHIFT" ? `key-SHIFT-${idx}` : `key-${key}`;
+                    kDiv.innerText = key === "SPACE" ? "SPACE" : key;
+                    rowEl.appendChild(kDiv);
+                });
+            }
+        }
+
+        function highlightKey(char) {
+            document.querySelectorAll(".key").forEach(k => k.classList.remove("active-key"));
+            if (!config.keyboard || !char) return;
+
+            if (char === " ") {
+                const sp = document.getElementById("key-SPACE");
+                if (sp) sp.classList.add("active-key");
+                return;
+            }
+
+            const isUpper = char >= "A" && char <= "Z";
+            if (isUpper) {
+                document.querySelectorAll(".shift-key").forEach(s => s.classList.add("active-key"));
+            }
+
+            const upperChar = char.toUpperCase();
+            const kEl = document.getElementById(`key-${upperChar}`);
+            if (kEl) {
+                kEl.innerText = isUpper ? upperChar : upperChar.toLowerCase();
+                kEl.classList.add("active-key");
+            }
+        }
+
+        /* --- LOCALIZATION UPDATER --- */
+        function updateLanguage() {
+            const lang = config.lang;
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (i18n[lang][key]) {
+                    el.innerText = i18n[lang][key];
+                }
+            });
+            if (document.getElementById("modal-daily").classList.contains("active")) {
+                renderDailyModal();
+            }
+            if (document.getElementById("screen-shop").classList.contains("active")) {
+                renderShop();
+            }
+            if (gameState.active) {
+                updateModeHud();
+                updateCaseHint();
+            }
+        }
+
+        function updateModeHud() {
+            const cfg = STAGE_CONFIGS[gameState.stageKey];
+            document.getElementById("hud-mode").innerText = config.lang === "zh" ? cfg.nameZh : cfg.nameEn;
+        }
+
+        /* --- UI NAVIGATION --- */
+        function showScreen(screenId) {
+            document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+            document.getElementById(screenId).classList.add("active");
+            updateCoinDisplays();
+        }
+
+        /* --- GAME LOGIC --- */
+        function startGame(stageKey) {
+            sfx.init();
+            if (config.music) bgm.start();
+
+            const cfg = STAGE_CONFIGS[stageKey] || STAGE_CONFIGS.word_easy;
+            const bonusSec = playerData.owned.includes("item_plus10s") && playerData.timeBoostEnabled ? 10 : 0;
+
+            gameState.stageKey = stageKey;
+            gameState.active = true;
+            gameState.paused = false;
+            gameState.score = 0;
+            gameState.totalHits = 0;
+            gameState.correctHits = 0;
+            gameState.bullseyes = 0;
+            gameState.charIndex = 0;
+            gameState.usedBoost = bonusSec > 0;
+            gameState.timeLeft = cfg.time + bonusSec;
+            gameState.totalTime = cfg.time + bonusSec;
+            gameState.completedSentences = [];
+            gameState.currentWord = "";
+            gameState.deck = refillAndShuffleDeck(cfg.pool, "");
+
+            const sentBox = document.getElementById("completed-sentences-box");
+            const sentList = document.getElementById("completed-sentences-list");
+            sentList.innerHTML = "";
+            if (cfg.isSentence) {
+                sentBox.classList.add("visible");
+            } else {
+                sentBox.classList.remove("visible");
+            }
+
+            document.getElementById("keyboard-view").style.display = config.keyboard ? "flex" : "none";
+
+            updateModeHud();
+            updateHUD();
+            showScreen("screen-game");
+
+            nextTargetChallenge();
+
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                if (!gameState.paused && gameState.active) {
+                    gameState.timeLeft--;
+                    updateHUD();
+                    if (gameState.timeLeft <= 0) {
+                        endGame();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateHUD() {
+            document.getElementById("hud-score").innerText = String(gameState.score).padStart(5, '0');
+            const timeEl = document.getElementById("hud-time");
+            timeEl.innerText = Math.max(0, gameState.timeLeft);
+            if (gameState.timeLeft <= 10) {
+                timeEl.classList.add("urgent");
+            } else {
+                timeEl.classList.remove("urgent");
+            }
+            const acc = gameState.totalHits === 0 ? 100 : Math.round((gameState.correctHits / gameState.totalHits) * 100);
+            document.getElementById("hud-acc").innerText = `${acc}%`;
+            document.getElementById("hud-coins").innerText = playerData.coins;
+        }
+
+        function updateCaseHint() {
+            const lang = config.lang;
+            const char = gameState.currentWord[gameState.charIndex];
+            const hintBox = document.getElementById("case-hint-box");
+            if (!char) {
+                hintBox.innerText = "-";
+                return;
+            }
+            const boostNote = gameState.usedBoost ? i18n[lang].timeBoostActiveNote : "";
+            if (char === " ") {
+                hintBox.innerText = i18n[lang].needSpaceHint + boostNote;
+            } else if (char >= "A" && char <= "Z") {
+                hintBox.innerText = i18n[lang].needUpperHint + boostNote;
+            } else {
+                hintBox.innerText = i18n[lang].needLowerHint + boostNote;
+            }
+        }
+
+        function nextTargetChallenge() {
+            const cfg = STAGE_CONFIGS[gameState.stageKey];
+            gameState.charIndex = 0;
+
+            if (!gameState.deck || gameState.deck.length === 0) {
+                gameState.deck = refillAndShuffleDeck(cfg.pool, gameState.currentWord);
+            }
+            gameState.currentWord = gameState.deck.shift();
+
+            renderTargets();
+            updateCaseHint();
+            gameState.targetStartTime = Date.now();
+        }
+
+        function renderTargets() {
+            const container = document.getElementById("target-container");
+            container.innerHTML = "";
+
+            const word = gameState.currentWord;
+            const isSentence = STAGE_CONFIGS[gameState.stageKey].isSentence;
+            const targetSkin = getEquippedTargetSkin();
+            const lang = config.lang;
+
+            let startIndex = 0;
+            let endIndex = word.length;
+
+            if (isSentence) {
+                startIndex = Math.max(0, gameState.charIndex - 2);
+                endIndex = Math.min(word.length, startIndex + 5);
+            }
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const char = word[i];
+                const wrap = document.createElement("div");
+                wrap.className = "target-wrapper";
+
+                const board = document.createElement("div");
+                const skinCls = targetSkin.cssClass ? ` ${targetSkin.cssClass}` : "";
+                board.className = `target-board${skinCls} ${i === gameState.charIndex ? 'active' : (i < gameState.charIndex ? 'completed' : '')}`;
+                board.id = `target-board-${i}`;
+
+                const cSpan = document.createElement("span");
+                cSpan.className = "target-char";
+                cSpan.innerText = char === " " ? "␣" : char;
+
+                const badge = document.createElement("div");
+                badge.className = "case-badge";
+                if (char === " ") {
+                    badge.innerText = i18n[lang].spaceLabel;
+                } else if (char >= "A" && char <= "Z") {
+                    badge.classList.add("upper");
+                    badge.innerText = i18n[lang].upperLabel;
+                } else {
+                    badge.classList.add("lower");
+                    badge.innerText = i18n[lang].lowerLabel;
+                }
+
+                board.appendChild(cSpan);
+                wrap.appendChild(board);
+                wrap.appendChild(badge);
+                container.appendChild(wrap);
+            }
+
+            highlightKey(word[gameState.charIndex]);
+        }
+
+        function spawnScorePopup(x, y, text, color) {
+            const viewport = document.getElementById("viewport");
+            const popup = document.createElement("div");
+            popup.className = "score-popup";
+            popup.style.left = `${x}px`;
+            popup.style.top = `${y}px`;
+            popup.style.color = color;
+            popup.innerText = text;
+            viewport.appendChild(popup);
+            setTimeout(() => popup.remove(), 680);
+        }
+
+        function appendCompletedSentence(sentence) {
+            gameState.completedSentences.push(sentence);
+            const listEl = document.getElementById("completed-sentences-list");
+            const item = document.createElement("div");
+            item.className = "completed-sentence-item";
+            item.innerText = `✓ ${sentence}`;
+            listEl.prepend(item);
+        }
+
+        function handleInput(pressedKey) {
+            if (!gameState.active || gameState.paused) return;
+
+            const expectedChar = gameState.currentWord[gameState.charIndex];
+            if (!expectedChar) return;
+
+            const isCorrect = pressedKey === expectedChar;
+            gameState.totalHits++;
+
+            if (pressedKey === " ") {
+                const sp = document.getElementById("key-SPACE");
+                if (sp) {
+                    sp.classList.add("pressed");
+                    setTimeout(() => sp.classList.remove("pressed"), 120);
+                }
+            } else {
+                const kEl = document.getElementById(`key-${pressedKey.toUpperCase()}`);
+                if (kEl) {
+                    kEl.classList.add("pressed");
+                    setTimeout(() => kEl.classList.remove("pressed"), 120);
+                }
+                if (pressedKey >= "A" && pressedKey <= "Z") {
+                    document.querySelectorAll(".shift-key").forEach(s => {
+                        s.classList.add("pressed");
+                        setTimeout(() => s.classList.remove("pressed"), 120);
+                    });
+                }
+            }
+
+            const activeBoard = document.getElementById(`target-board-${gameState.charIndex}`);
+            const timeTaken = (Date.now() - gameState.targetStartTime) / 1000;
+
+            if (isCorrect) {
+                gameState.correctHits++;
+                sfx.playSwoosh();
+
+                const isBullseye = timeTaken < 0.75;
+                if (isBullseye) gameState.bullseyes++;
+
+                const pts = isBullseye ? 150 : 100;
+                gameState.score += pts;
+
+                shootDart(activeBoard, true, isBullseye, () => {
+                    sfx.playHit(isBullseye);
+                    if (activeBoard) {
+                        const rect = activeBoard.getBoundingClientRect();
+                        const vp = document.getElementById("viewport").getBoundingClientRect();
+                        activeBoard.classList.add("hit-pulse");
+                        spawnScorePopup(
+                            rect.left - vp.left + rect.width / 2,
+                            rect.top - vp.top + 10,
+                            isBullseye ? `+${pts} BULLSEYE!` : `+${pts}`,
+                            isBullseye ? "#ffcc00" : "#33ff33"
+                        );
+                    }
+
+                    gameState.charIndex++;
+
+                    if (gameState.charIndex >= gameState.currentWord.length) {
+                        const finishedText = gameState.currentWord;
+                        if (STAGE_CONFIGS[gameState.stageKey].isSentence) {
+                            appendCompletedSentence(finishedText);
+                        }
+                        showAnswerShowcase(finishedText);
+                        setTimeout(() => {
+                            if (gameState.active) nextTargetChallenge();
+                        }, 720);
+                    } else {
+                        renderTargets();
+                        updateCaseHint();
+                        gameState.targetStartTime = Date.now();
+                    }
+                    updateHUD();
+                });
+            } else {
+                sfx.playError();
+                gameState.score = Math.max(0, gameState.score - 30);
+                const container = document.getElementById("game-container");
+                container.classList.remove("shake");
+                void container.offsetWidth;
+                container.classList.add("shake");
+
+                if (activeBoard) {
+                    const rect = activeBoard.getBoundingClientRect();
+                    const vp = document.getElementById("viewport").getBoundingClientRect();
+                    spawnScorePopup(
+                        rect.left - vp.left + rect.width / 2,
+                        rect.top - vp.top + 10,
+                        "-30 MISS",
+                        "#ff3333"
+                    );
+                    shootDart(activeBoard, false, false, null);
+                }
+                updateHUD();
+            }
+        }
+
+        function shootDart(targetEl, isHit, isBullseye, callback) {
+            if (!targetEl) {
+                if (callback) callback();
+                return;
+            }
+
+            const dartSkin = getEquippedDartSkin();
+            const rect = targetEl.getBoundingClientRect();
+            const viewport = document.getElementById("viewport").getBoundingClientRect();
+
+            const dart = document.createElement("div");
+            dart.className = "dart-svg";
+            dart.innerHTML = `
+                <svg viewBox="0 0 68 22" width="68" height="22">
+                    <line x1="0" y1="11" x2="22" y2="11" stroke="${dartSkin.finColor}" stroke-width="2" stroke-dasharray="3,2"/>
+                    <polygon points="18,6 30,1 30,21" fill="${dartSkin.finColor}"/>
+                    <rect x="30" y="9" width="26" height="4" fill="#ddd"/>
+                    <polygon points="56,11 68,4 68,18" fill="${dartSkin.tailColor}"/>
+                </svg>
+            `;
+
+            const startX = viewport.width / 2 - 34;
+            const startY = viewport.height - 40;
+
+            const offsetX = isHit
+                ? (isBullseye ? 0 : (Math.random() * 24 - 12))
+                : (Math.random() * 68 - 34);
+            const offsetY = isHit
+                ? (isBullseye ? 0 : (Math.random() * 24 - 12))
+                : (Math.random() * 68 - 34);
+
+            const targetX = rect.left - viewport.left + rect.width / 2 - 34 + offsetX;
+            const targetY = rect.top - viewport.top + rect.height / 2 - 11 + offsetY;
+
+            dart.style.left = `${startX}px`;
+            dart.style.top = `${startY}px`;
+            dart.style.transform = `scale(1.1) rotate(-25deg)`;
+            document.getElementById("viewport").appendChild(dart);
+
+            requestAnimationFrame(() => {
+                dart.style.left = `${targetX}px`;
+                dart.style.top = `${targetY}px`;
+                dart.style.transform = `scale(0.68) rotate(${isHit ? -12 : 34}deg)`;
+            });
+
+            setTimeout(() => {
+                if (callback) callback();
+                setTimeout(() => dart.remove(), 360);
+            }, 135);
+        }
+
+        function showAnswerShowcase(text) {
+            const sc = document.getElementById("answer-showcase");
+            document.getElementById("showcase-text").innerText = text;
+            document.getElementById("showcase-sub").innerText = i18n[config.lang].completedSub;
+            sc.classList.add("show");
+            setTimeout(() => {
+                sc.classList.remove("show");
+            }, 650);
+        }
+
+        function calculateClearCoins(cfg, acc) {
+            const scoreBonus = Math.floor(gameState.score / 500);
+            const bullseyeBonus = gameState.bullseyes * 2;
+            const accMultiplier = acc >= 92 ? 1.2 : (acc >= 80 ? 1.05 : 0.9);
+            return Math.max(10, Math.round((cfg.baseCoin + scoreBonus + bullseyeBonus) * accMultiplier));
+        }
+
+        function endGame() {
+            gameState.active = false;
+            clearInterval(gameState.timerInterval);
+
+            const cfg = STAGE_CONFIGS[gameState.stageKey];
+            const elapsedMinutes = Math.max(gameState.totalTime || cfg.time, 1) / 60;
+            const acc = gameState.totalHits === 0 ? 100 : Math.round((gameState.correctHits / gameState.totalHits) * 100);
+            const wpm = Math.round((gameState.correctHits / 5) / elapsedMinutes);
+            const earnedCoins = calculateClearCoins(cfg, acc);
+
+            playerData.coins += earnedCoins;
+            savePlayerData();
+
+            document.getElementById("res-mode-label").innerText = config.lang === "zh" ? cfg.nameZh : cfg.nameEn;
+            document.getElementById("res-reward-banner").innerText = `${i18n[config.lang].rewardPrefix} +${earnedCoins} 🪙`;
+            document.getElementById("res-score").innerText = gameState.score;
+            document.getElementById("res-acc").innerText = `${acc}%`;
+            document.getElementById("res-bullseyes").innerText = gameState.bullseyes;
+            document.getElementById("res-wpm").innerText = wpm;
+
+            const histBox = document.getElementById("res-history-box");
+            const histList = document.getElementById("res-history-list");
+            histList.innerHTML = "";
+            if (cfg.isSentence && gameState.completedSentences.length > 0) {
+                histBox.style.display = "block";
+                gameState.completedSentences.forEach(s => {
+                    const row = document.createElement("div");
+                    row.className = "result-history-item";
+                    row.innerText = `✓ ${s}`;
+                    histList.appendChild(row);
+                });
+            } else {
+                histBox.style.display = "none";
+            }
+
+            showScreen("screen-result");
+        }
+
+        /* --- EVENT LISTENERS & SETUP --- */
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && document.getElementById("modal-daily").classList.contains("active")) {
+                closeDailyModal();
+                return;
+            }
+            if (e.key === "Escape" && gameState.active) {
+                togglePause();
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (e.key === " " || e.key.length === 1) {
+                if (gameState.active && !gameState.paused && e.key === " ") {
+                    e.preventDefault();
+                }
+                handleInput(e.key);
+            }
+        });
+
+        function togglePause() {
+            gameState.paused = !gameState.paused;
+            const modal = document.getElementById("modal-pause");
+            if (gameState.paused) {
+                modal.classList.add("active");
+                document.getElementById("pause-cfg-music").checked = config.music;
+                document.getElementById("pause-cfg-sfx").checked = config.sfx;
+                document.getElementById("pause-cfg-kb").checked = config.keyboard;
+            } else {
+                modal.classList.remove("active");
+                gameState.targetStartTime = Date.now();
+            }
+        }
+
+        document.getElementById("cfg-music").addEventListener("change", (e) => {
+            config.music = e.target.checked;
+            if (!config.music) bgm.stop(); else if (gameState.active) bgm.start();
+        });
+        document.getElementById("cfg-sfx").addEventListener("change", (e) => config.sfx = e.target.checked);
+        document.getElementById("cfg-keyboard").addEventListener("change", (e) => config.keyboard = e.target.checked);
+        document.getElementById("cfg-lang").addEventListener("change", (e) => {
+            config.lang = e.target.value;
+            updateLanguage();
+        });
+
+        document.getElementById("pause-cfg-music").addEventListener("change", (e) => {
+            config.music = e.target.checked;
+            document.getElementById("cfg-music").checked = config.music;
+            if (!config.music) bgm.stop(); else bgm.start();
+        });
+        document.getElementById("pause-cfg-sfx").addEventListener("change", (e) => {
+            config.sfx = e.target.checked;
+            document.getElementById("cfg-sfx").checked = config.sfx;
+        });
+        document.getElementById("pause-cfg-kb").addEventListener("change", (e) => {
+            config.keyboard = e.target.checked;
+            document.getElementById("cfg-keyboard").checked = config.keyboard;
+            document.getElementById("keyboard-view").style.display = config.keyboard ? "flex" : "none";
+            if (gameState.currentWord) {
+                highlightKey(gameState.currentWord[gameState.charIndex]);
+            }
+        });
+
+        document.getElementById("btn-start-game").onclick = () => showScreen("screen-level");
+        document.getElementById("btn-open-daily").onclick = () => openDailyModal();
+        document.getElementById("btn-claim-daily-now").onclick = () => claimDailyReward();
+        document.getElementById("btn-close-daily").onclick = () => closeDailyModal();
+        document.getElementById("btn-open-shop-main").onclick = () => openShop("screen-main");
+        document.getElementById("btn-open-shop-level").onclick = () => openShop("screen-level");
+        document.getElementById("btn-result-shop").onclick = () => openShop("screen-result");
+        document.getElementById("btn-shop-back").onclick = () => showScreen(previousScreenBeforeShop);
+        document.getElementById("btn-back-main").onclick = () => showScreen("screen-main");
+        document.getElementById("btn-pause").onclick = () => togglePause();
+        document.getElementById("btn-resume").onclick = () => togglePause();
+
+        document.getElementById("btn-exit-level").onclick = () => {
+            togglePause();
+            gameState.active = false;
+            clearInterval(gameState.timerInterval);
+            showScreen("screen-level");
+        };
+
+        document.getElementById("btn-replay").onclick = () => startGame(gameState.stageKey);
+        document.getElementById("btn-result-level").onclick = () => showScreen("screen-level");
+
+        loadPlayerData();
+        renderKeyboard();
+        updateLanguage();
+    </script>
+</body>
+</html>
